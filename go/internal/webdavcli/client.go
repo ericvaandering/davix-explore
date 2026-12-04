@@ -37,7 +37,8 @@ const MaxTokenRefreshes = 2
 var tokenFetchDelay = 500 * time.Millisecond
 
 // tokenCommand is the helper that mints a bearer token.
-const tokenCommand = "/consistency/cms_consistency/site_cmp3/get_oidc_token.py"
+// FIXME: we're using GFAL token for now, was "/consistency/cms_consistency/site_cmp3/get_oidc_token.py"
+const tokenCommand = "gfal-token"
 
 // CleanPath collapses every run of slashes in a path into a single slash and
 // leaves the rest of it untouched. It is not path.Clean: "." and ".." are a
@@ -193,17 +194,14 @@ func logf(format string, args ...any) {
 // the slashes here as well as at the target, so a directory that reached a
 // TokenManager by some other route cannot ask for a token nothing will accept.
 func tokenAudience(serverPort, directory string) string {
-	return "https://" + serverPort + CleanPath(directory)
+	return "davs://" + serverPort + CleanPath(directory)
 }
 
 // FetchToken mints a bearer token for the given target.
 func FetchToken(serverPort, directory string) (string, error) {
 	audience := tokenAudience(serverPort, directory)
 	logf("Getting token for %s\n", audience)
-	out, err := exec.Command(tokenCommand,
-		"--scope", "storage.read:/ offline_access",
-		"--issuer", "def",
-		"--audience", audience).Output()
+	out, err := exec.Command(tokenCommand, audience).Output()
 	if err != nil {
 		return "", err
 	}
